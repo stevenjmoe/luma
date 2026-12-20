@@ -523,9 +523,30 @@ module Polygon = struct
     check bool "arrow shape is concave" false (Polygon.is_convex p)
 end
 
+let fresh_vectors () =
+  let open Luma__math.Vec2 in
+  List.iter
+    (fun (make, expected) ->
+      let a : Luma__math.Vec2.t = make () in
+      a.x <- 42.;
+      a.y <- 42.;
+      check_vec "fresh vector" (make ()) expected)
+    [
+      (zero, v 0. 0.);
+      (pos_x, v 1. 0.);
+      (neg_x, v (-1.) 0.);
+      (pos_y, v 0. 1.);
+      (neg_y, v 0. (-1.));
+      (right, v 1. 0.);
+      (left, v (-1.) 0.);
+      (up, v 0. (-1.));
+      (down, v 0. 1.);
+    ]
+
 let tests =
   ( "math",
     [
+      "Vec2 constructors return independent vectors" -: fresh_vectors;
       "Rot2.t creation" -: Rotation.test_creation;
       "Rot2.t rotation" -: Rotation.test_rotate;
       "Rot2.t normalise" -: Rotation.test_normalise;

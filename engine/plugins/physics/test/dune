@@ -1,6 +1,6 @@
 (executable
  (name unit)
- (libraries alcotest luma.physics luma.driver.raylib))
+ (libraries alcotest luma.physics luma.driver.raylib luma.app luma.ecs luma.time luma.resource luma.transform))
 
 (rule
   (alias runtest)
