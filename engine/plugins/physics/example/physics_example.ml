@@ -124,6 +124,12 @@ let print_collision () =
             (Id.Entity.to_int r) (Id.Entity.to_int other));
       w)
 
+let spawn_camera () =
+  Ecs.System.make ~components:End "spawn_camera" (fun w cmd _ ->
+      let camera = Luma.Camera.default () in
+      Command.spawn ~name:"Camera" cmd [ Component.component (module Camera.C) camera ] |> ignore;
+      w)
+
 let () =
   let physics_config =
     Luma_physics.Config.create ~gravity:(Math.Vec2.create 0. 10.) ~debug:true ()
@@ -132,6 +138,7 @@ let () =
   |> Luma.Plugin.add_default_plugins
   |> App.add_plugin Luma.Plugin.debug_plugin
   |> App.add_plugin (Physics_plugin.plugin ~world_config:physics_config)
+  |> App.on Startup (spawn_camera ())
   |> App.on Startup (setup_rigid_bodies ())
   |> App.on Update (move_rect ())
   |> App.on Update (gc_metrics ())
