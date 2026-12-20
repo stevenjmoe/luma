@@ -32,28 +32,28 @@ module Dir2 = struct
   let of_xy_unchecked x y = create_unchecked (Vec2.create x y)
 
   (** A vector which points along the positive x axis. *)
-  let pos_x = create_unchecked Vec2.pos_x
+  let pos_x = create_unchecked (Vec2.pos_x ())
 
   (** A vector which points along the positive y axis. *)
-  let pos_y = create_unchecked Vec2.pos_y
+  let pos_y = create_unchecked (Vec2.pos_y ())
 
   (** A vector which points along the negative x axis. *)
-  let neg_x = create_unchecked Vec2.neg_x
+  let neg_x = create_unchecked (Vec2.neg_x ())
 
   (** A vector which points along the negative y axis. *)
-  let neg_y = create_unchecked Vec2.neg_y
+  let neg_y = create_unchecked (Vec2.neg_y ())
 
   (** Equivalent to [pos_y]. *)
-  let north = create_unchecked Vec2.pos_y
+  let north = create_unchecked (Vec2.pos_y ())
 
   (** Equivalent to [neg_y]. *)
-  let south = create_unchecked Vec2.neg_y
+  let south = create_unchecked (Vec2.neg_y ())
 
   (** Equivalent to [pos_x]. *)
-  let east = create_unchecked Vec2.pos_x
+  let east = create_unchecked (Vec2.pos_x ())
 
   (** Equivalent to [neg_x]. *)
-  let west = create_unchecked Vec2.neg_x
+  let west = create_unchecked (Vec2.neg_x ())
 
   (** Between [north] and [east]. *)
   let north_east = create_unchecked (Vec2.create frac_1_sqrt_2 frac_1_sqrt_2)

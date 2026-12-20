@@ -204,7 +204,7 @@ module Make (L : Luma.S) : S = struct
     Kinematic_state.clear k_state;
 
     (* Classification constants *)
-    let up = Vec2.up in
+    let up = Vec2.up () in
     let floor_min_dot = 0.7 in
     let ceiling_min_dot = 0.7 in
     let wall_max_abs_dot = 0.2 in

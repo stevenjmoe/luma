@@ -59,7 +59,7 @@ module Circle = struct
   let test_circle_closest_point () =
     let open Primitives.Circle in
     let circle = { radius = 2.0 } in
-    let center = Vec2.zero in
+    let center = Vec2.zero () in
 
     let point_in = Vec2.create 1.0 1.0 in
     check_vec "inside" (closest_point circle point_in center) point_in;
@@ -75,7 +75,7 @@ module Circle = struct
     let expect_diag = Vec2.create 1.2 1.6 in
     check_vec "outside diagonal" (closest_point circle point_out_diag center) expect_diag;
 
-    let point_zero = Vec2.zero in
+    let point_zero = Vec2.zero () in
     check_vec "origin" (closest_point circle point_zero center) point_zero
 
   let test_circle_closest_point_offset_center () =
@@ -163,7 +163,7 @@ module Bounded2d_tests = struct
     ()
 
   let test_visible_area () =
-    let a = of_min_max Vec2.zero (Vec2.create 4. 3.) in
+    let a = of_min_max (Vec2.zero ()) (Vec2.create 4. 3.) in
 
     check_float "area" 12. (Aabb2d.visible_area a);
 
@@ -172,7 +172,7 @@ module Bounded2d_tests = struct
     check_float "area non-negative" 0. (Aabb2d.visible_area bad)
 
   let test_contains_merge () =
-    let a = of_min_max Vec2.zero (Vec2.create 4. 3.) in
+    let a = of_min_max (Vec2.zero ()) (Vec2.create 4. 3.) in
     let b = of_min_max (Vec2.create 1. 1.) (Vec2.create 2. 2.) in
     let c = of_min_max (Vec2.create (-1.) 1.) (Vec2.create 5. 2.) in
 
@@ -184,7 +184,7 @@ module Bounded2d_tests = struct
     check_vec "merge max" (max u) (Vec2.create 5. 3.)
 
   let test_grow_shrink () =
-    let a = of_min_max Vec2.zero (Vec2.create 4. 3.) in
+    let a = of_min_max (Vec2.zero ()) (Vec2.create 4. 3.) in
     let amt = Vec2.create 1. 2. in
     let g = grow a amt in
 
@@ -200,7 +200,7 @@ module Bounded2d_tests = struct
     let a = of_min_max (Vec2.create (-2.) (-1.)) (Vec2.create 2. 1.) in
     let bc = bounding_circle a in
 
-    check_vec "bc center" (Bounding_circle.center bc) Vec2.zero;
+    check_vec "bc center" (Bounding_circle.center bc) (Vec2.zero ());
     check_float "bc radius" (0.5 *. Float.sqrt 20.) (Bounding_circle.radius bc)
 
   let test_circle_aabb_roundtrip_contains () =
@@ -213,7 +213,7 @@ module Bounded2d_tests = struct
     check_vec "aabb max" (max a) (Vec2.create (c.x +. r) (c.y +. r));
 
     (* A rect’s circumscribed circle then reboxed AABB must contain the original rect *)
-    let rect = of_min_max Vec2.zero (Vec2.create 4. 1.) in
+    let rect = of_min_max (Vec2.zero ()) (Vec2.create 4. 1.) in
     let rect_circle = bounding_circle rect in
     let rect_circle_aabb = Bounding_circle.aabb_2d rect_circle in
     check bool "reboxed contains original" true (contains rect_circle_aabb rect)
@@ -318,7 +318,7 @@ module Bounded2d_tests = struct
     check bool "completely outside" false (Bounding_circle.intersects_aabb c box)
 
   let test_bounding_circle_identity_rotation_does_not_zero_center () =
-    let iso = Isometry.create Rot2.identity Vec2.zero in
+    let iso = Isometry.create Rot2.identity (Vec2.zero ()) in
     let pts = [| v 1. 0.; v 3. 0. |] in
     (* mean should be (2,0) *)
     let c = Bounding_circle.of_point_cloud iso pts in
@@ -326,7 +326,7 @@ module Bounded2d_tests = struct
     check_float "radius" 1.0 (Bounding_circle.radius c)
 
   let test_bounding_circle_of_point_cloud_centroid_identity () =
-    let iso = Isometry.create Rot2.identity Vec2.zero in
+    let iso = Isometry.create Rot2.identity (Vec2.zero ()) in
     let pts = [| v 0. 0.; v 2. 0.; v 0. 2. |] in
     (* centroid = (2/3, 2/3); max dist = sqrt(20)/3 *)
     let c = Bounding_circle.of_point_cloud iso pts in
@@ -360,7 +360,7 @@ module Direction = struct
     | Error _ -> Alcotest.fail "expected Ok for finite non-zero vector");
 
     (* Error Zero: zero vector *)
-    (match create Vec2.zero with
+    (match create (Vec2.zero ()) with
     | Error (`Invalid_direction Zero) -> ()
     | Ok _ -> Alcotest.fail "expected Error Zero for zero vector"
     | Error (`Invalid_direction Infinite) -> Alcotest.fail "got Infinite for zero vector"
@@ -511,7 +511,13 @@ module Polygon = struct
     let p =
       {
         Polygon.points =
-          [| { x = 0.; y = 0. }; { x = 2.; y = 0. }; { x = 1.; y = 0.5 }; { x = 2.; y = 1. }; { x = 0.; y = 1. } |];
+          [|
+            { x = 0.; y = 0. };
+            { x = 2.; y = 0. };
+            { x = 1.; y = 0.5 };
+            { x = 2.; y = 1. };
+            { x = 0.; y = 1. };
+          |];
       }
     in
     check bool "arrow shape is concave" false (Polygon.is_convex p)

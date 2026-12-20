@@ -4,24 +4,24 @@ type t = {
 }
 
 let create x y = { x; y }
-let zero = create 0. 0.
-let left = create (-1.) 0.
-let right = create 1. 0.
-let up = create 0. (-1.)
-let down = create 0. 1.
+let zero () = create 0. 0.
 
 (** A vector which points along the positive x axis. *)
-let pos_x = { x = 1.; y = 0. }
+let pos_x () = { x = 1.; y = 0. }
 
 (** A vector which points along the positive y axis. *)
-let pos_y = { x = 0.; y = 1. }
+let pos_y () = { x = 0.; y = 1. }
 
 (** A vector which points along the negative x axis. *)
-let neg_x = { x = -1.; y = 0. }
+let neg_x () = { x = -1.; y = 0. }
 
 (** A vector which points along the negative y axis. *)
-let neg_y = { x = 0.; y = -1. }
+let neg_y () = { x = 0.; y = -1. }
 
+let left = neg_x
+let right = pos_x
+let up = neg_y
+let down = pos_y
 let splat v = { x = v; y = v }
 let x t = t.x
 let y t = t.y

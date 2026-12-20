@@ -66,14 +66,14 @@ let create_circle ?(mass = 0.) ?(is_sensor = false) body_type pos radius =
     body_type;
     is_sensor;
     pos;
-    vel = Vec2.zero;
-    acc = Vec2.zero;
+    vel = Vec2.zero ();
+    acc = Vec2.zero ();
     mass;
     inv_mass;
     damping = 0.99;
     active = true;
     angle = 0.;
-    force_accumulator = Vec2.zero;
+    force_accumulator = Vec2.zero ();
     shape = Circle radius;
   }
 
@@ -86,14 +86,14 @@ let create_box ?(mass = 1.) ?(is_sensor = false) body_type pos size =
     is_sensor;
     shape = Aabb (Vec2.scale 0.5 size);
     pos;
-    vel = Vec2.zero;
-    acc = Vec2.zero;
+    vel = Vec2.zero ();
+    acc = Vec2.zero ();
     mass;
     inv_mass;
     damping = 0.99;
     active = true;
     angle = 0.;
-    force_accumulator = Vec2.zero;
+    force_accumulator = Vec2.zero ();
   }
 
 let create_polygon ?(mass = 1.) ?(angle = 0.) ?(is_sensor = false) body_type pos points =
@@ -112,14 +112,14 @@ let create_polygon ?(mass = 1.) ?(angle = 0.) ?(is_sensor = false) body_type pos
         body_type;
         is_sensor;
         pos;
-        vel = Vec2.zero;
-        acc = Vec2.zero;
+        vel = Vec2.zero ();
+        acc = Vec2.zero ();
         mass;
         inv_mass;
         damping = 0.99;
         active = true;
         angle;
-        force_accumulator = Vec2.zero;
+        force_accumulator = Vec2.zero ();
       }
 
 let create_polygon_exn ?(mass = 1.) ?(angle = 0.) ?(is_sensor = false) body_type pos points =
@@ -139,7 +139,7 @@ module Velocity = struct
   }
 
   let linear lin_vel = { lin_vel; ang_vel = 0. }
-  let angular ang_vel = { ang_vel; lin_vel = Vec2.zero }
+  let angular ang_vel = { ang_vel; lin_vel = Vec2.zero () }
 
   module C = Luma__ecs.Component.Make (struct
     type inner = t

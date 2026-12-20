@@ -7,12 +7,12 @@ type t = {
   last_index : int option;
 }
 
-let empty () = { size = Vec2.zero; textures = Vector.create (); last_index = None }
+let empty () = { size = Vec2.zero (); textures = Vector.create (); last_index = None }
 let size t = t.size
 let textures t = t.textures
 let last_index t = t.last_index
 
-let from_grid ?(padding = Vec2.zero) ?(offset = Vec2.zero) tile_size columns rows =
+let from_grid ?(padding = Vec2.zero ()) ?(offset = Vec2.zero ()) tile_size columns rows =
   let open Vec2.Infix in
   let sprites = Vector.create () in
 

@@ -139,7 +139,7 @@ let make_plan ?(z_base = 0) (map : Map.t) (tilesets : (int, tileset_loaded) Hash
                             texture;
                             source;
                             dest;
-                            origin = Vec2.zero;
+                            origin = Vec2.zero ();
                             rotation = 0.;
                             z = z_base + layer_index;
                             flip;
@@ -159,9 +159,9 @@ let make_plan ?(z_base = 0) (map : Map.t) (tilesets : (int, tileset_loaded) Hash
                             let cmd =
                               {
                                 texture = handle;
-                                source = Rect.create ~pos:Vec2.zero ~size:(Vec2.create w h);
+                                source = Rect.create ~pos:(Vec2.zero ()) ~size:(Vec2.create w h);
                                 dest;
-                                origin = Vec2.zero;
+                                origin = Vec2.zero ();
                                 rotation = 0.;
                                 z = z_base + layer_index;
                                 flip;
@@ -173,7 +173,7 @@ let make_plan ?(z_base = 0) (map : Map.t) (tilesets : (int, tileset_loaded) Hash
   in
   let build_layer layer_index (layer : Layers.Layer_data.t) =
     if not layer.visible then
-      ([||], { parallax = Vec2.create 1. 1.; offset = Vec2.zero; opacity = layer.opacity })
+      ([||], { parallax = Vec2.create 1. 1.; offset = Vec2.zero (); opacity = layer.opacity })
     else
       let parallax = Vec2.create layer.parallax_x layer.parallax_y in
       let offset = Vec2.create layer.offset_x layer.offset_y in
