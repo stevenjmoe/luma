@@ -17,9 +17,10 @@ module Component_hooks = struct
   type t = {
     on_insert : Component_hook.t option;
     on_discard : Component_hook.t option;
+    on_despawn : Component_hook.t option;
   }
 
-  let empty = { on_insert = None; on_discard = None }
+  let empty = { on_insert = None; on_discard = None; on_despawn = None }
 end
 
 type t = {

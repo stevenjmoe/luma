@@ -20,11 +20,15 @@ end
     contains it or not.
 
     [on_discard] is triggered before an existing component value is discarded, either because it is
-    being replaced or because the component is being removed from the entity. *)
+    being replaced or because the component is being removed from the entity.
+
+    [on_despawn] is triggered when an entity containing this component is despawned, before its
+    components are discarded*)
 module Component_hooks : sig
   type t = {
     on_insert : Component_hook.t option;
     on_discard : Component_hook.t option;
+    on_despawn : Component_hook.t option;
   }
 
   val empty : t

@@ -33,7 +33,8 @@ val remove : t -> Id.Entity.t -> Id.Component.t -> unit
 val modify_entry :
   (module Component.S with type t = 'a) -> Id.Entity.t -> ('a option -> 'a option) -> t -> unit
 (** [modify_entry component entity f buf] enqueues a command to modify the component entry for the
-    given entity.
+    given entity. If the entity no longer exists when the command is applied, the command is
+    ignored.
 
     [World.modify_entry] applies [f] to the current component entry for [entity].
 

@@ -15,4 +15,5 @@ module Children : sig
   module C : Component.S with type t = t
 end
 
-val child_of_hooks  : Component_info.Component_hooks.t
+val child_of_hooks : Component_info.Component_hooks.t
+val children_hooks : Component_info.Component_hooks.t

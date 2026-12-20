@@ -198,6 +198,16 @@ let run_hook_on_discard world entity component =
       hook ~entity ~command:world.command_queue ~component
   | _ -> ()
 
+let run_hook_on_despawn world entity component =
+  let cid = Component.id component in
+
+  match Hashtbl.find_opt world.component_info cid with
+  | Some { hooks = { on_despawn = Some hook; _ }; _ } ->
+      hook ~entity ~command:world.command_queue ~component
+  | _ -> ()
+
+let has_entity world entity = Hashtbl.mem world.entity_id_to_metadata entity
+
 let remove_entity world entity =
   match Hashtbl.find_opt world.entity_to_archetype entity with
   | None -> ()
@@ -210,6 +220,7 @@ let remove_entity world entity =
         |> List.map (fun cid -> Archetype.get_component_exn arch entity cid)
       in
 
+      List.iter (run_hook_on_despawn world entity) components;
       List.iter (run_hook_on_discard world entity) components;
 
       (match Hashtbl.find_opt world.entity_id_to_metadata entity with
@@ -357,7 +368,8 @@ let apply_command world cmd =
   | Remove (e, c) -> remove_component world c e
   | Insert_resource r -> ignore (add_resource (Resource.type_id r) r world)
   | Remove_resource r -> remove_resource r world
-  | Modify_entry { entity; component; f } -> modify_entry component entity f world
+  | Modify_entry { entity; component; f } ->
+      if has_entity world entity then modify_entry component entity f world
 
 let rec flush_commands world =
   match Command.take world.command_queue with

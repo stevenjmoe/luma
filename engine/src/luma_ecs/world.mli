@@ -22,7 +22,10 @@ val add_entity : ?name:string -> ?uuid:Uuidm.t option -> t -> Id.Entity.t
     optional uuid is provided and it already exists within the world. *)
 
 val remove_entity : t -> Id.Entity.t -> unit
-(** [remove entity world entity] *)
+(** [remove_entity world entity] *)
+
+val has_entity : t -> Id.Entity.t -> bool
+(** [has_entity world entity] returns true if the given entity has been registered in the world. *)
 
 val entity_metadata : t -> Id.Entity.t -> entity_metadata
 val has_entity_uuid : t -> Uuidm.t -> bool

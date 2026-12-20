@@ -26,5 +26,10 @@ module Hierarchy = struct
     World.register_component ~hooks:Luma__ecs.Hierarchy.child_of_hooks
       (module Luma__ecs.Hierarchy.ChildOf.C)
       world;
+
+    World.register_component ~hooks:Luma__ecs.Hierarchy.children_hooks
+      (module Luma__ecs.Hierarchy.Children.C)
+      world;
+
     app
 end

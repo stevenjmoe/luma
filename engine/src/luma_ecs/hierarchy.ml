@@ -47,6 +47,16 @@ let on_child_of_discard ~entity:child ~command ~component =
 
 let child_of_hooks : Component_info.Component_hooks.t =
   {
+    Component_info.Component_hooks.empty with
     on_insert = Some (Component_info.Component_hook.make (module ChildOf.C) on_child_of_insert);
     on_discard = Some (Component_info.Component_hook.make (module ChildOf.C) on_child_of_discard);
+  }
+
+let on_children_despawn ~entity:_ ~command ~component:children =
+  List.iter (Command.despawn command) children
+
+let children_hooks : Component_info.Component_hooks.t =
+  {
+    Component_info.Component_hooks.empty with
+    on_despawn = Some (Component_info.Component_hook.make (module Children.C) on_children_despawn);
   }
