@@ -30,7 +30,7 @@ let commands c = c.commands
 let take buf =
   let commands = buf.commands in
   buf.commands <- [];
-  commands
+  List.rev commands
 
 let spawn_packed ?(name = "") ?uuid buf comps =
   let entity = Entity.make name ~uuid in
