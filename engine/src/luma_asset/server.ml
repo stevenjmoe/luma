@@ -40,15 +40,15 @@ let log = Log.sub_log "asset_server"
 let load_inner (type a) (module A : Asset.S with type t = a) server path =
   match find_loader (module A) server path with
   | None -> Error (Luma__core.Error.asset_ext_unsupported path)
-  | Some packed_laoder ->
+  | Some packed_loader ->
       let handle = Assets.add_pending (module A) server.assets ~path in
       Hashtbl.replace server.path_to_handle path handle;
 
       let id =
-        match packed_laoder with
-        | Packed { loader = (module L); ctx_provider = _cp } -> L.begin_load path
+        match packed_loader with
+        | Packed { loader = (module Loader); ctx_provider = _cp } -> Loader.begin_load path
       in
-      Hashtbl.replace server.pending_by_id id (Pending { id; path; handle; loader = packed_laoder });
+      Hashtbl.replace server.pending_by_id id (Pending { id; path; handle; loader = packed_loader });
       Ok handle
 
 (* If an asset with this path has already begun loading, return its handle. 

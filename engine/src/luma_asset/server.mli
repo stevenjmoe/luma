@@ -21,8 +21,8 @@ val load_exn : (module Asset.S with type t = 'a) -> t -> string -> Assets.handle
     extension. Returns an asset handle or throws. *)
 
 val loader_hooks : (t -> unit) list ref
-(** Global list of loader hooks registered by asset types. These are not run automatically — you
-    must call [run_loader_hooks]. *)
+(** Global list of loader hooks registered by asset types. These are not run automatically, you must
+    call [run_loader_hooks]. *)
 
 val register_loader_hook : (t -> unit) -> unit
 (** Register a hook that will later register one or more loaders with the asset server. *)

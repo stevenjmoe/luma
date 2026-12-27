@@ -40,6 +40,7 @@ let add (type a) (module A : Asset.S with type t = a) ?path assets asset =
   let packed = Asset.pack (module A) asset in
   let record = { status = Ready packed; generation; type_id = A.type_id; path } in
   Hashtbl.replace assets id record;
+
   { id; type_id = A.type_id; generation; path }
 
 let resolve (assets : t) (h : handle) (asset : Asset.packed) : unit =
