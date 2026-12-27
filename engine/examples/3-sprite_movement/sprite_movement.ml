@@ -11,9 +11,7 @@ let setup () =
       let position = Luma.Math.Vec3.create pos_x pos_y 0. in
       let scale = Luma.Math.Vec3.create 10. 10. 1. in
       let trans = Luma.Transform.create ~position ~rotation:0. ~scale () in
-      let sprite_asset =
-        Asset_server.load_exn (module L.Image.Texture.A) server "examples/assets/smiley.png"
-      in
+      let sprite_asset = Asset_server.load_exn (module L.Image.Texture.A) server "smiley.png" in
 
       let sprite = Sprite.from_image sprite_asset in
       Ecs.Command.spawn ~name:"sprite" cmd
@@ -65,8 +63,11 @@ let move_player () =
       world)
 
 let () =
+  let assets_config = Plugin.Config.create_assets "examples/assets" in
+  let config = Plugin.Config.create ~assets:assets_config () in
+
   App.create ()
-  |> Plugin.add_default_plugins
+  |> Plugin.add_default_plugins ~config
   |> App.add_plugin Plugin.debug_plugin
   |> App.on Startup (setup ())
   |> App.on Update (move_player ())

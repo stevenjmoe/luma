@@ -12,20 +12,24 @@ open Luma__runtime
 module type Config = sig
   type t
   type window
+  type assets
 
   val default : unit -> t
   val window : t -> window
-  val create : ?window:window -> unit -> t
+  val assets : t -> assets
+  val create_assets : string -> assets
+  val create : ?window:window -> ?assets:assets -> unit -> t
 end
 
 module type S = sig
   type window
+  type assets
   type config
   type app
 
-  module Config : Config with type window = window and type t = config
+  module Config : Config with type window = window and type assets = assets and type t = config
 
-  val asset_plugin : app -> app
+  val asset_plugin : ?config:assets -> app -> app
   val window_plugin : ?config:window -> app -> app
   val time_plugin : app -> app
   val input_plugin : app -> app
@@ -49,19 +53,39 @@ module Make
     (Audio : Audio.S)
     (Texture : Texture.S)
     (Scene : Scene.S)
-    (Debug : Debug.S) : S with type window = Window.Window_config.t and type app = Luma__app.App.t =
-struct
-  module Config : Config with type window = Window.Window_config.t = struct
+    (Debug : Debug.S) :
+  S
+    with type window = Window.Window_config.t
+     and type assets = Runtime.Assets.config
+     and type app = Luma__app.App.t = struct
+  module Config :
+    Config with type window = Window.Window_config.t and type assets = Runtime.Assets.config =
+  struct
     type window = Window.Window_config.t
-    type t = { window : window }
+    type assets = Runtime.Assets.config
 
-    let default () : t = { window = Window.Window_config.default () }
-    let create ?(window = Window.Window_config.default ()) () = { window }
+    type t = {
+      window : window;
+      assets : assets;
+    }
+
+    let default () : t =
+      { window = Window.Window_config.default (); assets = Runtime.Assets.default_config () }
+
+    let create
+        ?(window = Window.Window_config.default ())
+        ?(assets = Runtime.Assets.default_config ())
+        () =
+      { window; assets }
+
+    let create_assets = Runtime.Assets.config_for_root
     let window c = c.window
+    let assets c = c.assets
   end
 
   type config = Config.t
   type window = Config.window
+  type assets = Runtime.Assets.config
   type app = Luma__app.App.t
 
   let asset_plugin = Runtime.Assets.plugin
@@ -87,7 +111,7 @@ struct
         audio_plugin;
         window_plugin ~config:(Config.window config);
         time_plugin;
-        asset_plugin;
+        asset_plugin ~config:(Config.assets config);
         texture_plugin;
         serializers_plugin;
         scene_plugin;

@@ -1,3 +1,5 @@
+open Luma__runtime
+
 (** Engine configuration shared by the core plugins. *)
 module type Config = sig
   type t
@@ -5,14 +7,23 @@ module type Config = sig
   type window
   (** Window configuration used by the window plugin. *)
 
+  type assets
+  (** Assets configuration used by the runtime assets plugin. *)
+
   val default : unit -> t
   (** [default ()] returns a configuration suitable for most examples and simple applications. *)
 
   val window : t -> window
   (** [window cfg] extracts the window configuration from [cfg]. *)
 
-  val create : ?window:window -> unit -> t
-  (** [create ?window ?camera ()] builds a configuration from optional window and camera settings,
+  val assets : t -> assets
+  (** [assets cfg] extracts the assets configuration from [cfg]. *)
+
+  val create_assets : string -> assets
+  (** [create_assets path] creates the [assets] configuration. *)
+
+  val create : ?window:window -> ?assets:assets -> unit -> t
+  (** [create ?window ?assets ()] builds a configuration from optional window and assets settings,
       falling back to sensible defaults when omitted. *)
 end
 
@@ -22,17 +33,20 @@ module type S = sig
   type window
   (** Window configuration type expected by [window_plugin]. *)
 
+  type assets
+  (** Assets configuration type expected by [asset_plugin]. *)
+
   type config
   (** Engine configuration type, as produced by [Config]. *)
 
   type app
   (** Application type the plugins operate on. *)
 
-  module Config : Config with type window = window and type t = config
+  module Config : Config with type window = window and type assets = assets and type t = config
 
-  val asset_plugin : app -> app
-  (** [asset_plugin app] installs the asset system: it registers asset resources, the asset server
-      and loader hooks. *)
+  val asset_plugin : ?config:assets -> app -> app
+  (** [asset_plugin ?config app] installs the asset system: it registers asset resources, the asset
+      server and loader hooks. *)
 
   val window_plugin : ?config:window -> app -> app
   (** [window_plugin ?config app] initialises the window using [config] (or a driver-specific
@@ -101,4 +115,8 @@ module Make : functor
   (_ : Luma__image.Texture.S)
   (_ : Luma__scene.Scene.S)
   (_ : Luma__debug.Debug.S)
-  -> S with type window = Window.Window_config.t and type app = Luma__app.App.t
+  ->
+  S
+    with type window = Window.Window_config.t
+     and type assets = Runtime.Assets.config
+     and type app = Luma__app.App.t

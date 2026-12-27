@@ -14,12 +14,13 @@ type t = {
   mutable loaders : Loader.loader_packed list;
   path_to_handle : (string, Assets.handle) Hashtbl.t;
   pending_by_id : (int, pending) Hashtbl.t;
+  resolve_path : string -> string;
 }
 
-let create assets_store =
+let create ?(resolve_path = Fun.id) assets_store =
   let path_to_handle = Hashtbl.create 16 in
   let pending_by_id = Hashtbl.create 64 in
-  { assets = assets_store; loaders = []; path_to_handle; pending_by_id }
+  { assets = assets_store; loaders = []; path_to_handle; pending_by_id; resolve_path }
 
 let register_loader
     (type c t)
@@ -46,7 +47,8 @@ let load_inner (type a) (module A : Asset.S with type t = a) server path =
 
       let id =
         match packed_loader with
-        | Packed { loader = (module Loader); ctx_provider = _cp } -> Loader.begin_load path
+        | Packed { loader = (module Loader); ctx_provider = _cp } ->
+            Loader.begin_load (server.resolve_path path)
       in
       Hashtbl.replace server.pending_by_id id (Pending { id; path; handle; loader = packed_loader });
       Ok handle

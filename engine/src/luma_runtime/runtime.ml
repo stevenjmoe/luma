@@ -4,11 +4,16 @@ open Luma__resource
 open Luma__ecs
 
 module Assets = struct
-  let plugin app =
+  type config = { resolve_path : string -> string }
+
+  let config_for_root root = { resolve_path = Filename.concat root }
+  let default_config () = config_for_root "assets"
+
+  let plugin ?(config : config = default_config ()) app =
     let world = App.world app in
     let assets = Assets.create () in
     let packed_assets = Resource.pack (module Assets.R) assets in
-    let asset_server = Server.create assets in
+    let asset_server = Server.create ~resolve_path:config.resolve_path assets in
     let packed_asset_server = Resource.pack (module Server.R) asset_server in
 
     Server.run_loader_hooks asset_server;

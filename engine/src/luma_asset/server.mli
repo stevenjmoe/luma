@@ -2,7 +2,7 @@ open Luma__core
 
 type t
 
-val create : Assets.t -> t
+val create : ?resolve_path:(string -> string) -> Assets.t -> t
 (** Create a new asset server that stores loaded assets in the given asset store. *)
 
 val register_loader :
