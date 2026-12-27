@@ -97,84 +97,80 @@ module Raylib_driver : Luma__driver.Driver.S = struct
   end
 
   module IO = struct
-    let next_id =
-      let r = ref 0 in
-      fun () ->
-        incr r;
-        !r
+    type request =
+      | Read of int * string
+      | Write of string * bytes
+      | Stop
 
-    let events : Io.Event.t Queue.t = Queue.create ()
+    let requests = Queue.create ()
+    let events = Queue.create ()
+    let mutex = Mutex.create ()
+    let ready = Condition.create ()
+    let worker = ref None
+    let next_id = ref 0
 
-    let drain_events q =
-      let rec go acc = if Queue.is_empty q then List.rev acc else go (Queue.pop q :: acc) in
-      go []
-
-    let pump () =
-      Luv.Loop.run ~mode:`NOWAIT ~loop:(Luv.Loop.default ()) () |> ignore;
-      drain_events events
-
-    let read_file (path : string) : int =
-      let id = next_id () in
-      let flags = [ `RDONLY ] in
-      Luv.File.open_ path flags (function
-        | Error e ->
-            let msg = Luv.Error.strerror e in
-            Queue.push (Io.Event.File_read_err { id; path; err = Error.io_read path msg }) events
-        | Ok file ->
-            let buf = Luv.Buffer.create 65536 in
-            let chunks : bytes list ref = ref [] in
-            let total = ref 0 in
-
-            let rec loop offset =
-              Luv.File.read file [ buf ] ~file_offset:offset (function
-                | Error e ->
-                    Luv.File.close file (fun _ ->
-                        let msg = Luv.Error.strerror e in
-                        Queue.push
-                          (Io.Event.File_read_err { id; path; err = Error.io_read path msg })
-                          events)
-                | Ok n ->
-                    let n = Unsigned.Size_t.to_int n in
-                    if n = 0 then
-                      Luv.File.close file (fun _ ->
-                          let out = Bytes.create !total in
-                          let pos = ref 0 in
-                          List.iter
-                            (fun b ->
-                              Bytes.blit b 0 out !pos (Bytes.length b);
-                              pos := !pos + Bytes.length b)
-                            (List.rev !chunks);
-                          Queue.push (Io.Event.File_read_ok { id; path; bytes = out }) events)
-                    else
-                      let b = Bytes.create n in
-                      Bytes.blit (Luv.Buffer.to_bytes buf) 0 b 0 n;
-                      chunks := b :: !chunks;
-                      total := !total + n;
-                      loop Int64.(add offset (of_int n)))
-            in
-            loop 0L);
-      id
-
-    let read_file_blocking (path : string) =
-      try
-        let ic = open_in_bin path in
-        Fun.protect
-          ~finally:(fun () -> close_in_noerr ic)
-          (fun () ->
-            let len = in_channel_length ic in
-            let b = Bytes.create len in
-            really_input ic b 0 len;
-            Ok b)
+    let read_file_blocking path =
+      try Ok (In_channel.with_open_bin path In_channel.input_all |> Bytes.of_string)
       with exn -> Error (Error.io_read path (Printexc.to_string exn))
 
-    let write_file (path : string) (bytes : bytes) : unit =
-      let flags = [ `CREAT; `TRUNC; `WRONLY ] in
-      Luv.File.open_ path flags (function
-        | Error _ -> ()
-        | Ok file ->
-            let s = Bytes.unsafe_to_string bytes in
-            let buf = Luv.Buffer.from_string s in
-            Luv.File.write file [ buf ] ~file_offset:0L (fun _ -> Luv.File.close file (fun _ -> ())))
+    let rec work () =
+      let request =
+        Mutex.protect mutex (fun () ->
+            while Queue.is_empty requests do
+              Condition.wait ready mutex
+            done;
+            Queue.pop requests)
+      in
+      match request with
+      | Stop -> ()
+      | Read (id, path) ->
+          let event =
+            match read_file_blocking path with
+            | Ok bytes -> Io.Event.File_read_ok { id; path; bytes }
+            | Error err -> Io.Event.File_read_err { id; path; err }
+          in
+          Mutex.protect mutex (fun () -> Queue.push event events);
+          work ()
+      | Write (path, bytes) ->
+          (try Out_channel.with_open_bin path (fun oc -> Out_channel.output_bytes oc bytes)
+           with Sys_error msg -> prerr_endline msg);
+          work ()
+
+    let init () =
+      Mutex.protect mutex (fun () ->
+          if Option.is_none !worker then worker := Some (Thread.create work ()))
+
+    let enqueue request =
+      if Option.is_none !worker then invalid_arg "IO.init must be called before submitting requests";
+      Queue.push request requests;
+      Condition.signal ready
+
+    let read_file path =
+      Mutex.protect mutex (fun () ->
+          incr next_id;
+          enqueue (Read (!next_id, path));
+          !next_id)
+
+    let write_file path bytes =
+      let request = Write (path, Bytes.copy bytes) in
+      Mutex.protect mutex (fun () -> enqueue request)
+
+    let pump () =
+      let completed = Queue.create () in
+      Mutex.protect mutex (fun () -> Queue.transfer events completed);
+      List.of_seq (Queue.to_seq completed)
+
+    (* The app owns the lifecycle. Stop follows all previously submitted writes. *)
+    let shutdown () =
+      let thread =
+        Mutex.protect mutex (fun () ->
+            let thread = !worker in
+            if Option.is_some thread then enqueue Stop;
+            worker := None;
+            thread)
+      in
+      Option.iter Thread.join thread;
+      Mutex.protect mutex (fun () -> Queue.clear events)
 
     let cancel (_id : int) = ()
   end

@@ -2,4 +2,4 @@
   (name luma_driver_raylib)
   (public_name luma.driver.raylib) 
   (modules driver camera input texture window)
-  (libraries luma.driver raylib raygui luma.math luma.types luv))
+  (libraries luma.driver raylib raygui luma.math luma.types threads))

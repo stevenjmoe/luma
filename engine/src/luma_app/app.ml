@@ -157,7 +157,15 @@ let run_with_driver app driver =
 
 let run (module D : Luma__driver.Driver.S) (app : t) =
   log.info (fun log -> log "Running applictation.");
-  try
+
+  let io_running = ref false in
+  let shutdown_io () =
+    if !io_running then (
+      io_running := false;
+      D.IO.shutdown ())
+  in
+
+  let run_loop () =
     let panic error = Luma__core.Error.raise_error error in
 
     let required_resource (type a) world (module R : Resource.S with type t = a) =
@@ -184,20 +192,34 @@ let run (module D : Luma__driver.Driver.S) (app : t) =
     let app = { app with world } in
 
     let server = required_resource world (module Server.R) in
+    let current = ref app in
 
-    let rec loop app =
-      if D.Window.should_close () then (
-        world |> Scheduler.run_stage Cleanup app.scheduler |> ignore;
-        D.Window.shutdown ())
-      else (
-        D.Window.begin_frame ();
-        let app = step app in
+    D.Window.run_loop (fun () ->
+        let app = !current in
+        if D.Window.should_close () then (
+          world |> Scheduler.run_stage Cleanup app.scheduler |> ignore;
+          shutdown_io ();
+          D.Window.shutdown ();
+          false)
+        else (
+          D.Window.begin_frame ();
+          let app = step app in
 
-        let events = D.IO.pump () in
-        Server.apply_io_events server world events |> ignore;
+          let events = D.IO.pump () in
+          Server.apply_io_events server app.world events |> ignore;
 
-        D.Window.end_frame ();
-        D.Window.schedule_next_frame (fun () -> loop app) |> ignore)
-    in
-    loop app
-  with Luma__core.Error.Engine_error e -> log.error (fun l -> l "%a" Luma__core.Error.pp e)
+          D.Window.end_frame ();
+          current := app;
+          true))
+  in
+  try
+    D.IO.init ();
+    io_running := true;
+    run_loop ()
+  with
+  | Luma__core.Error.Engine_error e ->
+      shutdown_io ();
+      log.error (fun l -> l "%a" Luma__core.Error.pp e)
+  | exn ->
+      shutdown_io ();
+      raise exn

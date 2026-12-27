@@ -312,6 +312,9 @@ module Js_driver : Luma__driver.Driver.S = struct
   end
 
   module IO = struct
+    let init () = ()
+    let shutdown () = ()
+
     let next_id =
       let r = ref 0 in
       fun () ->
@@ -469,6 +472,8 @@ module Js_driver : Luma__driver.Driver.S = struct
 
     let schedule_next_frame f =
       ignore (Dom_html.window##requestAnimationFrame (Js.wrap_callback (fun _ -> f ())))
+
+    let run_loop _ = failwith "this driver is redundant anyway."
   end
 
   module Colour = struct

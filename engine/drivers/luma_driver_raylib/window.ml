@@ -29,4 +29,4 @@ let reset_scissor = end_scissor_mode
 let clear = clear_background
 let screen_width = get_screen_width
 let screen_height = get_screen_height
-let schedule_next_frame f = f ()
+let run_loop frame = while frame () do () done

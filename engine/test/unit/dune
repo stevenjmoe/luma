@@ -3,6 +3,7 @@
  (libraries
   alcotest
   containers
+  threads
   luma.codecs
   luma.driver.raylib
   luma.ecs

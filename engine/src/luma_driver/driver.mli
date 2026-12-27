@@ -44,6 +44,8 @@ module type S = sig
   end
 
   module IO : sig
+    val init : unit -> unit
+
     val pump : unit -> Luma__core.Io.Event.t list
     (** Progress underlying IO runtime without blocking the frame. Returns completions since last
         pump. *)
@@ -56,6 +58,7 @@ module type S = sig
 
     val write_file : string -> bytes -> unit
     val cancel : int -> unit
+    val shutdown : unit -> unit
   end
 
   module Window : sig
@@ -82,7 +85,7 @@ module type S = sig
     val clear : colour -> unit
     val screen_width : unit -> int
     val screen_height : unit -> int
-    val schedule_next_frame : (unit -> unit) -> unit
+    val run_loop : (unit -> bool) -> unit
   end
 
   module Camera2d : sig

@@ -13,7 +13,6 @@ depends: [
   "dune" {>= "3.19"}
   "fmt"
   "logs"
-  "luv"
   "lwt"
   "lwt_ppx"
   "ocaml"
