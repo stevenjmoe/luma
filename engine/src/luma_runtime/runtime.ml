@@ -7,7 +7,13 @@ module Assets = struct
   type config = { resolve_path : string -> string }
 
   let config_for_root root = { resolve_path = Filename.concat root }
-  let default_config () = config_for_root "assets"
+
+  let default_config () =
+    let exe = Sys.executable_name in
+    let exe = if Filename.is_relative exe then Filename.concat (Sys.getcwd ()) exe else exe in
+    let root = Filename.concat (Filename.dirname exe) "assets" in
+
+    config_for_root root
 
   let plugin ?(config : config = default_config ()) app =
     let world = App.world app in
