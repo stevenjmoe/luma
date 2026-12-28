@@ -1,0 +1,3 @@
+(executable
+  (name tiled_example)
+  (libraries luma luma.driver.raylib luma.physics luma.tiled))
