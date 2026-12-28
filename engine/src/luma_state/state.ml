@@ -98,10 +98,9 @@ end
 
 let just_entered (type s) (module S : STATE with type t = s) expected_state res =
   match res.last_result with
-  | Transitioned { to_; from = Some _ } ->
+  | Transitioned { to_; from = _ } ->
       let expected = State ((module S), expected_state) in
       eq_state to_ expected
-  | Transitioned { to_ = _; from = None } -> true
   | _ -> false
 
 let just_exited (type s) (module S : STATE with type t = s) expected_state res =
