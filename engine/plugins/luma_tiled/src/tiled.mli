@@ -61,6 +61,41 @@ module type S = sig
   (** [find_objects world handle] returns raw map-space objects matching all provided filters. *)
 
   val plugin : app -> app
+
+  module Tilemap : sig
+    type t
+
+    val handle : t -> Luma.Assets.handle
+
+    val columns : t -> int
+    (** Returns the number of tile columns in the map. *)
+
+    val rows : t -> int
+    (** Returns the number of tile rows in the map. *)
+
+    val tile_width : t -> int
+    (** The tile width in pixels *)
+
+    val tile_height : t -> int
+    (** The tile height in pixels *)
+
+    val pixel_width : t -> int
+    (** The total width in pixels of the map *)
+
+    val pixel_height : t -> int
+    (** The total height in pixels of the map *)
+
+    val origin : t -> Luma.Math.Vec2.t
+    val scale : t -> float
+  end
+
+  module Maps : sig
+    type t
+
+    val find : t -> Luma.Assets.handle -> Tilemap.t option
+    val to_seq : t -> Tilemap.t Seq.t
+    val iter : (Tilemap.t -> unit) -> maps -> unit
+  end
 end
 
 module Make : functor (L : Luma.S) -> S with type app = L.App.t

@@ -48,6 +48,28 @@ module type S = sig
     Object.Object_data.t list option
 
   val plugin : app -> app
+
+  module Tilemap : sig
+    type t
+
+    val handle : t -> Luma.Assets.handle
+    val columns : t -> int
+    val rows : t -> int
+    val tile_width : t -> int
+    val tile_height : t -> int
+    val pixel_width : t -> int
+    val pixel_height : t -> int
+    val origin : t -> Luma.Math.Vec2.t
+    val scale : t -> float
+  end
+
+  module Maps : sig
+    type t
+
+    val find : t -> Luma.Assets.handle -> Tilemap.t option
+    val to_seq : t -> Tilemap.t Seq.t
+    val iter : (Tilemap.t -> unit) -> maps -> unit
+  end
 end
 
 module Make (L : Luma.S) : S with type app = L.App.t = struct
@@ -425,4 +447,40 @@ module Make (L : Luma.S) : S with type app = L.App.t = struct
     |> L.App.on Update (resolve ())
     |> L.App.once Update (set_background ()) ~run_if:tilemaps_loaded
     |> L.App.on PreRender (Tiled_render.render ())
+
+  module Tilemap = struct
+    type t = {
+      handle : Luma.Assets.handle;
+      map : Map.t;
+      origin : Luma.Math.Vec2.t;
+      scale : float;
+    }
+
+    let handle t = t.handle
+    let columns t = t.map.width
+    let rows t = t.map.height
+    let pixel_width t = t.map.width * t.map.tile_width
+    let pixel_height t = t.map.height * t.map.tile_height
+    let tile_width t = t.map.tile_width
+    let tile_height t = t.map.tile_height
+    let origin t = t.origin
+    let scale t = t.scale
+
+    let of_entry handle (entry : Registry.entry) =
+      Option.map
+        (fun map -> { handle; map; origin = entry.origin; scale = entry.scale })
+        (Registry.map entry)
+  end
+
+  module Maps = struct
+    type t = maps
+
+    let find (maps : t) handle =
+      Option.bind (Hashtbl.find_opt maps handle) (Tilemap.of_entry handle)
+
+    let to_seq maps =
+      Hashtbl.to_seq maps |> Seq.filter_map (fun (handle, entry) -> Tilemap.of_entry handle entry)
+
+    let iter f maps = Seq.iter f (to_seq maps)
+  end
 end
