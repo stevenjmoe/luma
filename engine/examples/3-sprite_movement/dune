@@ -1,3 +1,11 @@
 (executable
  (name sprite_movement)
  (libraries luma luma_driver_raylib))
+(rule
+ (alias package)
+ (target sprite_movement.tar.gz)
+ (deps
+  sprite_movement.exe
+  (source_tree ../assets))
+ (action
+  (run tar -czhf %{target} sprite_movement.exe -C .. assets)))
