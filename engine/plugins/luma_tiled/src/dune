@@ -2,4 +2,4 @@
 (library
   (public_name luma.tiled)
   (libraries luma luma.physics)
-  (name luma__tiled))
+  (name luma_tiled))
