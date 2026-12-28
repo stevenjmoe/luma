@@ -90,7 +90,7 @@ module type S = sig
   end
 
   module Maps : sig
-    type t
+    type t = maps
 
     val find : t -> Luma.Assets.handle -> Tilemap.t option
     val to_seq : t -> Tilemap.t Seq.t
