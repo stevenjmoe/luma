@@ -37,8 +37,11 @@ module Collision (L : Luma.S) = struct
       [ Luma.Ecs.Component.component (module Luma_physics.Rigid_body.C) rb ]
     |> ignore
 
-  let extract_colliders (map : Map.t) cmd =
+  (* TODO: account for layer offsets *)
+  let extract_colliders ~origin ~scale (map : Map.t) cmd =
     let open Layers.Layer_data in
+    let to_world p = Math.Vec2.add origin (Math.Vec2.scale scale p) in
+
     List.iter
       (fun l ->
         match l.layer_type with
@@ -115,14 +118,18 @@ module Collision (L : Luma.S) = struct
                                   if width > 0. && height > 0. then
                                     let cx = tile_left +. !min_x +. (width /. 2.) in
                                     let cy = tile_top +. !min_y +. (height /. 2.) in
-                                    let pos = Math.Vec2.create cx cy in
-                                    let size = Math.Vec2.create width height in
+                                    let pos = to_world (Math.Vec2.create cx cy) in
+                                    let size =
+                                      Math.Vec2.scale scale (Math.Vec2.create width height)
+                                    in
                                     let rb =
                                       Luma_physics.Rigid_body.create_box
                                         Luma_physics.Rigid_body.Static pos size
                                     in
                                     spawn_rb cmd rb
                             | Some points -> (
+                                let pos = to_world (Math.Vec2.create tile_left tile_top) in
+
                                 (* Keep polygon points local to tile object and let rb.pos anchor them. *)
                                 let local_points =
                                   Array.map
@@ -132,13 +139,10 @@ module Collision (L : Luma.S) = struct
                                           (ox +. (point.x *. sx))
                                           (oy +. (point.y *. sy))
                                       in
-                                      local_transform point')
+                                      local_transform point' |> Math.Vec2.scale scale)
                                     points
                                 in
 
-                                let tile_left = layer_object.x in
-                                let tile_top = layer_object.y -. r.height in
-                                let pos = Math.Vec2.create tile_left tile_top in
                                 let angle = deg_to_rad tileset_object.rotation in
                                 match
                                   Luma_physics.Rigid_body.create_polygon ~angle

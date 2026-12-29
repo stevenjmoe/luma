@@ -300,7 +300,7 @@ module Make (L : Luma.S) : S with type app = L.App.t = struct
 
   let ensure_loaded_side_effects cmd (entry : Registry.entry) (map : Map.t) =
     if not entry.collision_extracted then (
-      Collision.extract_colliders map cmd;
+      Collision.extract_colliders ~origin:entry.origin ~scale:entry.scale map cmd;
       entry.collision_extracted <- true)
 
   let update_load_state assets server cmd tilemap_handle (entry : Registry.entry) =
