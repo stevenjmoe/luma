@@ -16,7 +16,8 @@ let create ~max_bodies ?(pairs_cap = 0) () =
     Dynarray.ensure_capacity ids1 pairs_cap;
     Dynarray.ensure_capacity ids2 pairs_cap);
 
-  let pair_generation = Array.make (max_bodies * max_bodies) 0 in
+  let pair_count = max_bodies * (max_bodies - 1) / 2 in
+  let pair_generation = Array.make pair_count 0 in
 
   { max_bodies; pair_generation; current_generation = 0; ids1; ids2 }
 
@@ -25,10 +26,10 @@ let clear c =
   Dynarray.clear c.ids2
 
 let pair_index ~max_bodies ~id1 ~id2 =
-  assert (id1 < max_bodies && id2 < max_bodies);
   let a = min id1 id2 in
   let b = max id1 id2 in
-  (a * max_bodies) + b
+  assert (a >= 0 && a < b && b < max_bodies);
+  (b * (b - 1) / 2) + a
 
 let add_pair c id1 id2 =
   let a = min id1 id2 in
