@@ -10,8 +10,8 @@ module type S = sig
 
   type metadata = {
     source : string;
-    width : int;
-    height : int;
+    columns : int;
+    rows : int;
     tile_width : int;
     tile_height : int;
     orientation : Map.orientation;
@@ -32,21 +32,6 @@ module type S = sig
   val tilemap_renderable : Luma.Ecs.World.t -> Luma.Assets.handle -> bool
   val tilemaps_renderable : Luma.Ecs.World.t -> bool
   val metadata : Luma.Ecs.World.t -> Luma.Assets.handle -> metadata option
-
-  val object_layers :
-    Luma.Ecs.World.t -> Luma.Assets.handle -> (string * Object.Object_data.t list) list option
-
-  val object_layer :
-    Luma.Ecs.World.t -> Luma.Assets.handle -> string -> Object.Object_data.t list option
-
-  val find_objects :
-    ?layer:string ->
-    ?name:string ->
-    ?type_:string ->
-    Luma.Ecs.World.t ->
-    Luma.Assets.handle ->
-    Object.Object_data.t list option
-
   val plugin : app -> app
 
   module Tilemap : sig
@@ -61,6 +46,20 @@ module type S = sig
     val pixel_height : t -> int
     val origin : t -> Luma.Math.Vec2.t
     val scale : t -> float
+
+    val object_layers :
+      Luma.Ecs.World.t -> Luma.Assets.handle -> (string * Object.Object_data.t list) list option
+
+    val object_layer :
+      Luma.Ecs.World.t -> Luma.Assets.handle -> string -> Object.Object_data.t list option
+
+    val find_objects :
+      ?layer:string ->
+      ?name:string ->
+      ?type_:string ->
+      Luma.Ecs.World.t ->
+      Luma.Assets.handle ->
+      Object.Object_data.t list option
   end
 
   module Maps : sig
@@ -68,7 +67,7 @@ module type S = sig
 
     val find : t -> Luma.Assets.handle -> Tilemap.t option
     val to_seq : t -> Tilemap.t Seq.t
-    val iter : (Tilemap.t -> unit) -> maps -> unit
+    val iter : (Tilemap.t -> unit) -> t -> unit
   end
 end
 
@@ -105,8 +104,8 @@ module Make (L : Luma.S) : S with type app = L.App.t = struct
 
   type metadata = {
     source : string;
-    width : int;
-    height : int;
+    columns : int;
+    rows : int;
     tile_width : int;
     tile_height : int;
     orientation : Map.orientation;
@@ -171,55 +170,14 @@ module Make (L : Luma.S) : S with type app = L.App.t = struct
       (fun (map : Map.t) ->
         {
           source = map.source;
-          width = map.width;
-          height = map.height;
+          columns = map.width;
+          rows = map.height;
           tile_width = map.tile_width;
           tile_height = map.tile_height;
           orientation = map.orientation;
           background_colour = map.background_colour;
         })
       (get_map world handle)
-
-  let object_layers_from_map (map : Map.t) =
-    map.layers
-    |> List.filter_map (fun (layer : Layers.Layer_data.t) ->
-        match layer.layer_type with
-        | Layers.Layer_data.Objects object_data -> Some (layer.name, object_data.objects)
-        | Layers.Layer_data.Tiles _ -> None)
-
-  let object_layers world handle = Option.map object_layers_from_map (get_map world handle)
-
-  let object_layer world handle name =
-    let ( let* ) = Option.bind in
-    let* layers = object_layers world handle in
-    List.assoc_opt name layers
-
-  let find_objects ?layer ?name ?type_ world handle =
-    let layer_matches layer_name =
-      match layer with None -> true | Some expected -> String.equal expected layer_name
-    in
-
-    let object_matches (object_data : Object.Object_data.t) =
-      let name_matches =
-        match name with None -> true | Some expected -> String.equal expected object_data.name
-      in
-
-      let type_matches =
-        match type_ with
-        | None -> true
-        | Some expected -> (
-            match object_data.type_ with
-            | Some actual -> String.equal expected actual
-            | None -> false)
-      in
-      name_matches && type_matches
-    in
-
-    object_layers world handle
-    |> Option.map (fun layers ->
-        layers
-        |> List.filter (fun (layer_name, _) -> layer_matches layer_name)
-        |> List.concat_map (fun (_, objects) -> List.filter object_matches objects))
 
   (* private functions *)
 
@@ -464,6 +422,48 @@ module Make (L : Luma.S) : S with type app = L.App.t = struct
     let tile_width t = t.map.tile_width
     let tile_height t = t.map.tile_height
     let origin t = t.origin
+
+    let object_layers_from_map (map : Map.t) =
+      map.layers
+      |> List.filter_map (fun (layer : Layers.Layer_data.t) ->
+          match layer.layer_type with
+          | Layers.Layer_data.Objects object_data -> Some (layer.name, object_data.objects)
+          | Layers.Layer_data.Tiles _ -> None)
+
+    let object_layers world handle = Option.map object_layers_from_map (get_map world handle)
+
+    let object_layer world handle name =
+      let ( let* ) = Option.bind in
+      let* layers = object_layers world handle in
+      List.assoc_opt name layers
+
+    let find_objects ?layer ?name ?type_ world handle =
+      let layer_matches layer_name =
+        match layer with None -> true | Some expected -> String.equal expected layer_name
+      in
+
+      let object_matches (object_data : Object.Object_data.t) =
+        let name_matches =
+          match name with None -> true | Some expected -> String.equal expected object_data.name
+        in
+
+        let type_matches =
+          match type_ with
+          | None -> true
+          | Some expected -> (
+              match object_data.type_ with
+              | Some actual -> String.equal expected actual
+              | None -> false)
+        in
+        name_matches && type_matches
+      in
+
+      object_layers world handle
+      |> Option.map (fun layers ->
+          layers
+          |> List.filter (fun (layer_name, _) -> layer_matches layer_name)
+          |> List.concat_map (fun (_, objects) -> List.filter object_matches objects))
+
     let scale t = t.scale
 
     let of_entry handle (entry : Registry.entry) =

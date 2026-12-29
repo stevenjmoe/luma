@@ -6,8 +6,8 @@ module type S = sig
 
   type metadata = {
     source : string;
-    width : int;
-    height : int;
+    columns : int;
+    rows : int;
     tile_width : int;
     tile_height : int;
     orientation : Map.orientation;
@@ -42,24 +42,6 @@ module type S = sig
   val metadata : Luma.Ecs.World.t -> Luma.Assets.handle -> metadata option
   (** [metadata world handle] returns stable map metadata once the map is queryable. *)
 
-  val object_layers :
-    Luma.Ecs.World.t -> Luma.Assets.handle -> (string * Object.Object_data.t list) list option
-  (** [object_layers world handle] returns all object layers with raw map-space object data once the
-      map is queryable. *)
-
-  val object_layer :
-    Luma.Ecs.World.t -> Luma.Assets.handle -> string -> Object.Object_data.t list option
-  (** [object_layer world handle name] returns the named object layer when the map is queryable. *)
-
-  val find_objects :
-    ?layer:string ->
-    ?name:string ->
-    ?type_:string ->
-    Luma.Ecs.World.t ->
-    Luma.Assets.handle ->
-    Object.Object_data.t list option
-  (** [find_objects world handle] returns raw map-space objects matching all provided filters. *)
-
   val plugin : app -> app
 
   module Tilemap : sig
@@ -87,6 +69,25 @@ module type S = sig
 
     val origin : t -> Luma.Math.Vec2.t
     val scale : t -> float
+
+    val object_layers :
+      Luma.Ecs.World.t -> Luma.Assets.handle -> (string * Object.Object_data.t list) list option
+    (** [object_layers world handle] returns all object layers with raw map-space object data once
+        the map is queryable. *)
+
+    val object_layer :
+      Luma.Ecs.World.t -> Luma.Assets.handle -> string -> Object.Object_data.t list option
+    (** [object_layer world handle name] returns the named object layer when the map is queryable.
+    *)
+
+    val find_objects :
+      ?layer:string ->
+      ?name:string ->
+      ?type_:string ->
+      Luma.Ecs.World.t ->
+      Luma.Assets.handle ->
+      Object.Object_data.t list option
+    (** [find_objects world handle] returns raw map-space objects matching all provided filters. *)
   end
 
   module Maps : sig
@@ -94,7 +95,7 @@ module type S = sig
 
     val find : t -> Luma.Assets.handle -> Tilemap.t option
     val to_seq : t -> Tilemap.t Seq.t
-    val iter : (Tilemap.t -> unit) -> maps -> unit
+    val iter : (Tilemap.t -> unit) -> t -> unit
   end
 end
 
